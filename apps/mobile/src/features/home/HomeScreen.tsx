@@ -8,6 +8,7 @@ import {
   threadGroupHeadingPermissions,
   threadListRowsAreEqual,
 } from "@t3tools/client-runtime/state/thread-list";
+import { useIsFocused } from "@react-navigation/native";
 import { useGT, useMessages } from "gt-react-native";
 
 import { useContentTopInset } from "../../components/ui/useBarInset";
@@ -88,6 +89,7 @@ import { useThreadListNow } from "../threads/use-thread-list-now";
 import { useSearchScrollRestoration } from "../layout/workspace/useSearchScrollRestoration";
 import { ThreadJumpHintBadge } from "../keyboard/ThreadJumpHintBadge";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
+import { useRegisterThreadNavigationItems } from "../threads/thread-navigation-context";
 import { usePendingThreadOrder } from "../../state/thread-order";
 import { relayEnvironmentDiscovery } from "../../state/relay";
 import { threadListEnvironmentsAtom } from "../../state/presentation";
@@ -679,6 +681,11 @@ export function HomeScreen(props: HomeScreenProps) {
     props.visible && tabActive,
     selectThread,
     props.onSelectPendingTask,
+  );
+  const homeIsFocused = useIsFocused();
+  useRegisterThreadNavigationItems(
+    threadListItems,
+    props.visible && tabActive && (homeIsFocused || sidebarSurface),
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the list's visible range after commit to enable swipe gestures on those rows
   useEffect(() => {

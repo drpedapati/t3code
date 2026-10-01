@@ -42,6 +42,8 @@ import type { MessageResolver } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { makeRawThreadShell, makeThreadShellFixture } from "../../test-fixtures";
 import { threadJumpTarget } from "../keyboard/threadKeyboardShortcuts";
+import { scopedThreadKey } from "../../lib/scopedEntities";
+import { adjacentThreadTarget } from "./thread-navigation";
 import {
   buildThreadListItems,
   buildThreadListRowItems,
@@ -803,6 +805,104 @@ describe("buildThreadListRowItems", () => {
           : null,
       ),
     ).toEqual([true, true, true, false, null, false]);
+    const activeKey = scopedThreadKey(environmentId, ThreadId.make("active"));
+    const settledKey = scopedThreadKey(environmentId, ThreadId.make("settled"));
+    expect(adjacentThreadTarget(items, activeKey, "next")?.id).toBe("settled");
+    expect(adjacentThreadTarget(items, settledKey, "previous")?.id).toBe("active");
+    expect(adjacentThreadTarget(items, activeKey, "previous")).toBeNull();
+    expect(
+      adjacentThreadTarget([...items, { type: "list-show-more" }], settledKey, "next"),
+    ).toBeNull();
+  });
+});
+
+describe("adjacentThreadTarget", () => {
+  it("follows the filtered rendered order and distinguishes equal IDs in different environments", () => {
+    const otherEnvironmentId = EnvironmentId.make("environment-2");
+    const first = makeThread({
+      id: ThreadId.make("same-id"),
+      title: "match",
+      createdAt: "2026-06-02T00:00:00.000Z",
+    });
+    const second = makeThread({
+      id: first.id,
+      environmentId: otherEnvironmentId,
+      title: "match second",
+      createdAt: "2026-06-02T01:00:00.000Z",
+    });
+    const hidden = makeThread({ id: ThreadId.make("hidden"), title: "filtered out" });
+    const layout = buildThreadListItems({
+      threads: [second, hidden, first],
+      environmentId: null,
+      searchQuery: "match",
+      now: NOW,
+    });
+    const items = buildThreadListRowItems({ items: layout.items, pendingTasks: [] });
+    expect(
+      items.flatMap((item) => (item.type === "list-thread" ? [item.item.thread] : [])),
+    ).toEqual([first, second]);
+    expect(adjacentThreadTarget(items, scopedThreadKey(environmentId, first.id), "next")).toBe(
+      second,
+    );
+    expect(
+      adjacentThreadTarget(items, scopedThreadKey(otherEnvironmentId, second.id), "previous"),
+    ).toBe(first);
+    expect(
+      adjacentThreadTarget(items, scopedThreadKey(environmentId, hidden.id), "next"),
+    ).toBeNull();
+    expect(
+      adjacentThreadTarget(items, scopedThreadKey(environmentId, hidden.id), "previous"),
+    ).toBeNull();
+
+    const group = { id: "navigation-group", name: "Group" };
+    const modelSelection = makeRawThreadShell({}).modelSelection;
+    const outside = makeThread({
+      id: ThreadId.make("outside"),
+      title: "Outside group",
+      createdAt: "2026-06-01T00:00:00.000Z",
+    });
+    const groupedRows = (collapsed: boolean, selectedThreadKey: string | null) => {
+      const groupedLayout = buildThreadListItems({
+        threads: [
+          { ...first, group, modelSelection },
+          { ...second, group, modelSelection },
+          outside,
+        ],
+        environmentId: null,
+        searchQuery: "",
+        now: NOW,
+        toggledGroupKeys: new Set(collapsed ? [group.id] : []),
+        selectedThreadKey,
+      });
+      return buildThreadListRowItems({ ...groupedLayout, pendingTasks: [] });
+    };
+    const firstKey = scopedThreadKey(environmentId, first.id);
+    const secondKey = scopedThreadKey(otherEnvironmentId, second.id);
+    const expandedRows = groupedRows(false, null);
+    expect(expandedRows.some((item) => item.type === "list-group")).toBe(true);
+    expect(adjacentThreadTarget(expandedRows, firstKey, "next")?.id).toBe(second.id);
+    expect(adjacentThreadTarget(expandedRows, secondKey, "next")).toBe(outside);
+    const collapsedRows = groupedRows(true, firstKey);
+    expect(
+      collapsedRows.flatMap((item) => (item.type === "list-thread" ? [item.item.thread] : [])),
+    ).toEqual([{ ...first, group, modelSelection }, outside]);
+    expect(adjacentThreadTarget(collapsedRows, firstKey, "next")).toBe(outside);
+    expect(adjacentThreadTarget(collapsedRows, secondKey, "next")).toBeNull();
+  });
+
+  it("has no neighbor for an empty list or the sole thread", () => {
+    const thread = makeThread({ id: ThreadId.make("only"), title: "Only" });
+    const items = buildThreadListRowItems({
+      items: [
+        { thread, variant: "card", snoozed: false, pinned: false, isLast: true, wokeAt: null },
+      ],
+      pendingTasks: [],
+    });
+    const key = scopedThreadKey(environmentId, thread.id);
+    for (const direction of ["previous", "next"] as const) {
+      expect(adjacentThreadTarget([], key, direction)).toBeNull();
+      expect(adjacentThreadTarget(items, key, direction)).toBeNull();
+    }
   });
 
   it("translates each elapsed time once per build and parses unchanged rows once", () => {

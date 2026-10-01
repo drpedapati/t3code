@@ -1,5 +1,12 @@
 import { useGT } from "gt-react-native";
 import { AndroidHomeFabLayout } from "../home/AndroidHomeFab";
+import { scopedThreadKey } from "../../lib/scopedEntities";
+import { ThreadNavigationRegistrationContext } from "../threads/thread-navigation-context";
+import {
+  adjacentThreadTarget,
+  type ThreadNavigationDirection,
+  type ThreadNavigationListItem,
+} from "../threads/thread-navigation";
 import {
   WorkspaceColumnsRendererContext,
   WorkspacePresentationHostContext,
@@ -27,6 +34,7 @@ import {
 } from "@react-navigation/native";
 import {
   use,
+  useCallback,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -232,6 +240,7 @@ function useStableActions(actions: Required<AdaptiveWorkspaceActions>): Adaptive
   });
   const [stable] = useState((): AdaptiveWorkspaceActions => ({
     startNewTask: () => latest.current.startNewTask(),
+    selectAdjacentThread: (key, direction) => latest.current.selectAdjacentThread(key, direction),
     selectDetail: (detail, sheet) => latest.current.selectDetail(detail, sheet),
     registerWorkspaceInspector: (content, routeKey, revealKey) =>
       latest.current.registerWorkspaceInspector(content, routeKey, revealKey),
@@ -293,6 +302,13 @@ function AdaptiveWorkspaceLayoutContent(
   const nativeMetrics = useNativeLayoutMetrics();
   const { width: viewportWidth, height } = nativeMetrics ?? windowDimensions;
   const pathname = props.pathname;
+  const threadNavigationItems = useRef<ReadonlyArray<ThreadNavigationListItem>>([]);
+  const registerThreadNavigationItems = useCallback(
+    (items: ReadonlyArray<ThreadNavigationListItem>) => {
+      threadNavigationItems.current = items;
+    },
+    [],
+  );
   const workspace = useWorkspaceTabControls();
   const selectedTabUsesColumns = useWorkspaceTabsSelector((state) =>
     workspaceUsesColumns(state.selectedTab),
@@ -966,7 +982,19 @@ function AdaptiveWorkspaceLayoutContent(
     [sidebarInLandscape, sidebarInPortrait, sidebarOverRotates],
   );
 
+  const selectAdjacentThread = (currentThreadKey: string, direction: ThreadNavigationDirection) => {
+    const active = parseActiveThreadPath(pathname);
+    if (
+      active === null ||
+      scopedThreadKey(active.environmentId, active.threadId) !== currentThreadKey
+    )
+      return;
+    const target = adjacentThreadTarget(threadNavigationItems.current, currentThreadKey, direction);
+    if (target !== null)
+      handleSelectThreadRoute({ environmentId: target.environmentId, threadId: target.id });
+  };
   const actions = useStableActions({
+    selectAdjacentThread,
     startNewTask: handleStartNewTask,
     selectDetail: handleSelectDetail,
     registerWorkspaceInspector,
@@ -1006,26 +1034,28 @@ function AdaptiveWorkspaceLayoutContent(
   );
   if (nativeWorkspace) {
     return (
-      <HomeListOptionsProvider
-        projectGroupingMode={projectGroupingMode}
-        savedFilters={props.savedThreadListFilters}
-      >
-        <AdaptiveWorkspaceContext value={contextValue}>
-          <WorkspacePaneStateContext value={paneState}>
-            <NativeWorkspaceInspectorContext
-              value={{
-                routeKey: workspaceInspector?.routeKey,
-                // Without a column the sheet shows it; the hidden native column must not mount it too.
-                content: fileInspector.supported ? workspaceInspector?.content : undefined,
-                visible: inspectorColumnTargetWidth > 0,
-              }}
-            >
-              {props.children}
-              {inspectorSheet}
-            </NativeWorkspaceInspectorContext>
-          </WorkspacePaneStateContext>
-        </AdaptiveWorkspaceContext>
-      </HomeListOptionsProvider>
+      <ThreadNavigationRegistrationContext value={registerThreadNavigationItems}>
+        <HomeListOptionsProvider
+          projectGroupingMode={projectGroupingMode}
+          savedFilters={props.savedThreadListFilters}
+        >
+          <AdaptiveWorkspaceContext value={contextValue}>
+            <WorkspacePaneStateContext value={paneState}>
+              <NativeWorkspaceInspectorContext
+                value={{
+                  routeKey: workspaceInspector?.routeKey,
+                  // Without a column the sheet shows it; the hidden native column must not mount it too.
+                  content: fileInspector.supported ? workspaceInspector?.content : undefined,
+                  visible: inspectorColumnTargetWidth > 0,
+                }}
+              >
+                {props.children}
+                {inspectorSheet}
+              </NativeWorkspaceInspectorContext>
+            </WorkspacePaneStateContext>
+          </AdaptiveWorkspaceContext>
+        </HomeListOptionsProvider>
+      </ThreadNavigationRegistrationContext>
     );
   }
   const renderColumns = (children: ReactNode, sidebar?: ReactNode) => (
@@ -1203,23 +1233,25 @@ function AdaptiveWorkspaceLayoutContent(
   );
 
   return (
-    <HomeListOptionsProvider
-      projectGroupingMode={projectGroupingMode}
-      savedFilters={props.savedThreadListFilters}
-    >
-      <AdaptiveWorkspaceContext value={contextValue}>
-        <WorkspacePaneStateContext value={paneState}>
-          <WindowHingeContext value={windowHinge}>
-            {usesPresentationHost ? (
-              <WorkspaceColumnsRendererContext value={renderColumns}>
-                {props.children}
-              </WorkspaceColumnsRendererContext>
-            ) : (
-              renderColumns(props.children)
-            )}
-          </WindowHingeContext>
-        </WorkspacePaneStateContext>
-      </AdaptiveWorkspaceContext>
-    </HomeListOptionsProvider>
+    <ThreadNavigationRegistrationContext value={registerThreadNavigationItems}>
+      <HomeListOptionsProvider
+        projectGroupingMode={projectGroupingMode}
+        savedFilters={props.savedThreadListFilters}
+      >
+        <AdaptiveWorkspaceContext value={contextValue}>
+          <WorkspacePaneStateContext value={paneState}>
+            <WindowHingeContext value={windowHinge}>
+              {usesPresentationHost ? (
+                <WorkspaceColumnsRendererContext value={renderColumns}>
+                  {props.children}
+                </WorkspaceColumnsRendererContext>
+              ) : (
+                renderColumns(props.children)
+              )}
+            </WindowHingeContext>
+          </WorkspacePaneStateContext>
+        </AdaptiveWorkspaceContext>
+      </HomeListOptionsProvider>
+    </ThreadNavigationRegistrationContext>
   );
 }

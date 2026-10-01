@@ -25,6 +25,14 @@ For a missing workspace, restore it and choose **Check again**, **Choose folder*
 - Pin or drag threads to reorder them. On mobile use **Arrange threads**. **Settings → General → Working section** moves busy threads out of Active until they finish or need you. **Boring sidebar (group by project)** disables this and manual thread ordering.
 - Enable **Settings → Labs → Thread groups** on each machine. From the thread menu choose **Add to group**, **Move to group** or **Remove from group** (long-press → **More** on mobile). Use the group menu to start a thread, edit or ungroup. Reopen a settled member to find a fully settled group. Joining an entirely snoozed group can snooze the new member too.
 
+## Switch threads on mobile
+
+Swipe left across the composer to open the next thread, or right to open the
+previous, following the order in your thread list. Swiping stops at either end and
+skips threads hidden by your current filters or collapsed shelves. While typing,
+swipe across the attachment or model/send controls rather than the editor. Each
+thread keeps its own draft. Use the normal Back gesture to return to the thread list.
+
 ## Settle, snooze, and archive
 
 Use the thread menu. On web and desktop, `mod+z` undoes a change while the notice is visible.
