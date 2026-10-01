@@ -1,6 +1,7 @@
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
+import { useRegisterThreadNavigationItems } from "./thread-navigation-context";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import {
@@ -523,6 +524,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     rowLayout,
   };
   useThreadJumpShortcuts(threadListV2Items, handleSelectThread, props.onOpenPendingTask);
+  useRegisterThreadNavigationItems(threadListV2Items, listActive);
   const sidebarItemsAreEqual = (previous: SidebarListItem, item: SidebarListItem): boolean => {
     if (previous.type === "v2-shelf-spacer" && item.type === "v2-shelf-spacer") {
       return true;

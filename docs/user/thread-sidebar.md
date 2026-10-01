@@ -39,6 +39,14 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+## Switch threads on mobile
+
+Swipe left across the composer to open the next thread, or right to open the
+previous, following the order in your thread list. Swiping stops at either end and
+skips threads hidden by your current filters or collapsed shelves. While typing,
+swipe across the attachment or model/send controls rather than the editor. Each
+thread keeps its own draft. Use the normal Back gesture to return to the thread list.
+
 ### Working section (beta)
 
 Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input. Threads in a group (beta) stay with their group in Active or Pinned.
