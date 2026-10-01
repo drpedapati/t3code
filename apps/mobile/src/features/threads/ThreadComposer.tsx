@@ -1,4 +1,5 @@
 import { leadingBoundary } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { PanPriorityView } from "../../native/PanPriorityView";
 import {
   InterceptingGestureDetector,
   VirtualGestureDetector,
@@ -42,7 +43,7 @@ import {
 } from "@t3tools/shared/usageLimits";
 import { isForkComposerCommand } from "@t3tools/shared/composerTrigger";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
+import { StackActions, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ComponentProps, ReactNode } from "react";
 import {
@@ -952,7 +953,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.open();
   };
 
-  useFocusEffect(() => {
+  const handleSettingsRouteFocus = useEffectEvent(() => {
     if (!settingsRoutePresentedRef.current) {
       return;
     }
@@ -960,6 +961,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsRoutePresentedRef.current = false;
     settingsSheetPresentation.onDismissed();
   });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restore only on a real return from the native sheet; a focused re-render can precede the push's blur event
+  useEffect(() => navigation.addListener("focus", handleSettingsRouteFocus), [navigation]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the native stack's finishTransitioning event to restore the keyboard after a sheet dismisses
   useEffect(
@@ -1168,7 +1171,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
 
         <InterceptingGestureDetector>
           <VirtualGestureDetector gesture={compactThreadSwipe}>
-            <View collapsable={false}>
+            <PanPriorityView collapsable={false}>
               <ComposerSurface
                 animateLayout={false}
                 style={{
@@ -1204,7 +1207,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                 >
                   <View className="flex-row items-end">
                     <VirtualGestureDetector gesture={attachmentThreadSwipe}>
-                      <View collapsable={false}>
+                      <PanPriorityView collapsable={false}>
                         <ComposerAttachmentButton
                           size={usesLargeControls ? "large" : "regular"}
                           disabled={isEditorLocked}
@@ -1221,7 +1224,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                               }
                             : {})}
                         />
-                      </View>
+                      </PanPriorityView>
                     </VirtualGestureDetector>
                     {addingSecret ? (
                       <ComposerAddSecretSheet
@@ -1444,7 +1447,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                       </View>
                     ) : null}
                     <VirtualGestureDetector gesture={toolbarThreadSwipe}>
-                      <View
+                      <PanPriorityView
                         collapsable={false}
                         className="min-w-0 shrink flex-row items-center"
                         style={
@@ -1498,12 +1501,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                             onSend={submitDraft}
                           />
                         )}
-                      </View>
+                      </PanPriorityView>
                     </VirtualGestureDetector>
                   </View>
                 </View>
               </ComposerSurface>
-            </View>
+            </PanPriorityView>
           </VirtualGestureDetector>
         </InterceptingGestureDetector>
 
