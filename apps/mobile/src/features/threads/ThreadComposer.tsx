@@ -39,7 +39,7 @@ import {
   hasProviderUsageLimits,
   isUsageLimitsCommand,
 } from "@t3tools/shared/usageLimits";
-import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
+import { StackActions, useNavigation } from "@react-navigation/native";
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import {
@@ -723,7 +723,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.open();
   };
 
-  useFocusEffect(() => {
+  const handleSettingsRouteFocus = useEffectEvent(() => {
     if (!settingsRoutePresentedRef.current) {
       return;
     }
@@ -731,6 +731,8 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsRoutePresentedRef.current = false;
     settingsSheetPresentation.onDismissed();
   });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restore only on a real return from the native sheet; a focused re-render can precede the push's blur event
+  useEffect(() => navigation.addListener("focus", handleSettingsRouteFocus), [navigation]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to the native stack's finishTransitioning event to restore the keyboard after a sheet dismisses
   useEffect(
